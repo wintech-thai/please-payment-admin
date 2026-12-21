@@ -6,16 +6,6 @@ import clsx from 'clsx'
 import { adminConfigApi } from '@/lib/api/admin-config.api'
 import { useLang } from '@/context/LanguageContext'
 
-function deriveDefaultFromDomain(): string {
-  if (typeof window === 'undefined') return ''
-  const host = window.location.hostname
-  const parts = host.split('.')
-  if (parts.length > 2 && parts[0].startsWith('admin')) {
-    return parts.slice(1).join('.')
-  }
-  return host
-}
-
 function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
@@ -51,18 +41,16 @@ export default function SmtpConfigModal({ onClose }: { onClose: () => void }) {
           setSmtpUser('')
           setMaskedPassword('')
           setHasExistingPassword(false)
-          setFromDomain(deriveDefaultFromDomain())
           return
         }
         const cfg = raw?.configuration?.smtpConfig ?? {}
         setSmtpUser(cfg.smtpUser ?? '')
         setMaskedPassword(cfg.smtpPassword ?? '')
         setHasExistingPassword(!!cfg.smtpPassword)
-        setFromDomain(cfg.smtpFromDomain || deriveDefaultFromDomain())
+        setFromDomain(cfg.smtpFromDomain ?? '')
       })
       .catch(() => {
         toast.error(sc.toastLoadFailed)
-        setFromDomain(deriveDefaultFromDomain())
       })
       .finally(() => setLoading(false))
 

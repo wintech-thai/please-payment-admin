@@ -16,7 +16,7 @@ export const notificationApi = {
     client.get(`${BASE}/GetChannelTypes`),
 
   getEventTypes: () =>
-    client.get(`${BASE}/GetEventTypes`),
+    client.get(`${BASE}/GetEventTypes`, { params: { product: 'PLEASE-PAYMENT' } }),
 
   addChannel: (payload: {
     ChannelName: string

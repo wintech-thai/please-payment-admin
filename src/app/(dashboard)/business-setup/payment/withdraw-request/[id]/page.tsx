@@ -751,6 +751,7 @@ export default function PayOutRequestDetailPage() {
         const res = await paymentRequestApi.getPaymentRequestById(id)
         const data = res.data as any
         const req: PayOutRequestDetail = data?.paymentRequest ?? data?.paymentRequests ?? data
+        req.payoutDestinationNameIocMatches = data?.payoutDestinationNameIocMatches ?? req.payoutDestinationNameIocMatches
         setDetail(req)
 
         const jobId = req?.jobId ?? (req as any)?.JobId

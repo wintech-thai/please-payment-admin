@@ -192,9 +192,12 @@ export default function QrPaymentModal({ merchantId, merchantName, orgId, onClos
     return Object.keys(e).length === 0
   }
 
-  // Auto-select: ถ้า merchant ผูกบัญชี Native (เช่น SCB) ไว้ ให้ใช้ bank code นั้นเป็น QrProvider เลย
-  // ไม่งั้น fallback เป็น 'PP' เหมือนเดิม (ต้องตรงกับ logic การ filter ฝั่ง server ใน GetPayInBankAccount())
+  // Auto-select: ถ้า merchant มีบัญชี PromptPay อย่างน้อย 1 บัญชี ให้ใช้ 'PP' เสมอ เพื่อให้ server
+  // ไปรัน auto-select/sort ตาม policy ข้ามบัญชี PromptPay ทั้งหมด (GetPayInBankAccount())
+  // เฉพาะกรณีไม่มีบัญชี PromptPay เลย (มีแต่ Native เช่น SCB) ถึงจะ fallback ไปใช้ bank code ของ Native นั้นแทน
   const getAutoProvider = () => {
+    const hasPromptPay = allAccounts.some(a => a.accountType?.toLowerCase() === 'promptpay')
+    if (hasPromptPay) return 'PP'
     const nativeAccount = allAccounts.find(a => a.accountType?.toLowerCase() !== 'promptpay')
     return nativeAccount?.bankCode || 'PP'
   }

@@ -29,11 +29,11 @@ export const merchantApi = {
   updateMerchantById: (id: string, payload: UpdateMerchantPayload) =>
     client.post(`${BASE}/UpdateMerchantById/${id}`, payload),
 
-  enableMerchantById: (id: string) =>
-    client.post(`${BASE}/EnableMerchantById/${id}`, {}),
+  enableMerchantById: (id: string, reason?: string) =>
+    client.post(`${BASE}/EnableMerchantById/${id}`, { StatusReason: reason }),
 
-  disableMerchantById: (id: string) =>
-    client.post(`${BASE}/DisableMerchantById/${id}`, {}),
+  disableMerchantById: (id: string, reason?: string) =>
+    client.post(`${BASE}/DisableMerchantById/${id}`, { StatusReason: reason }),
 
   getPaymentEndpoint: (id: string) =>
     client.get(`${BASE}/GetMerchantPaymentRequestEndPoint/${id}`),

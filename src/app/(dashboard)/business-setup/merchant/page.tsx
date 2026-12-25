@@ -11,8 +11,9 @@ import { Search, Plus, MoreHorizontal, Ban, CheckCircle, Key, Wallet, Building2,
 import clsx from 'clsx'
 import { useLang } from '@/context/LanguageContext'
 import { isCurrencyFeatureEnabled } from '@/lib/feature-flags'
+import RejectReasonModal from '@/components/RejectReasonModal'
 
-function StatusBadge({ status }: { status?: string | null }) {
+function StatusBadge({ status, reason }: { status?: string | null; reason?: string | null }) {
   const lower = status?.toLowerCase()
   const cfg =
     lower === 'active'
@@ -21,10 +22,15 @@ function StatusBadge({ status }: { status?: string | null }) {
         ? { bg: 'bg-amber-50 text-amber-700 ring-amber-200', dot: 'bg-amber-400' }
         : { bg: 'bg-gray-100 text-gray-500 ring-gray-200', dot: 'bg-gray-400' }
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ring-1', cfg.bg)}>
-      <span className={clsx('w-1.5 h-1.5 rounded-full flex-shrink-0', cfg.dot)} />
-      {status ?? 'Unknown'}
-    </span>
+    <div className="flex flex-col gap-0.5">
+      <span className={clsx('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ring-1 w-fit', cfg.bg)}>
+        <span className={clsx('w-1.5 h-1.5 rounded-full flex-shrink-0', cfg.dot)} />
+        {status ?? 'Unknown'}
+      </span>
+      {lower === 'disabled' && reason && (
+        <span className="text-[11px] text-gray-400 truncate max-w-[160px]" title={reason}>{reason}</span>
+      )}
+    </div>
   )
 }
 
@@ -40,40 +46,6 @@ function CustodyTypeBadge({ custodyType, m }: { custodyType?: string | null; m: 
     >
       {isMerchantOwn ? 'M' : 'P'}
     </span>
-  )
-}
-
-function ConfirmDialog({ title, desc, confirmLabel, onConfirm, onCancel }: {
-  title: string; desc: string; confirmLabel: string
-  onConfirm: () => void; onCancel: () => void
-}) {
-  const { t } = useLang()
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden text-center px-8 py-8" style={{ background: 'linear-gradient(135deg, rgb(var(--color-primary-800)) 0%, rgb(var(--color-primary-900)) 100%)' }}>
-        <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-5">
-          <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-          </svg>
-        </div>
-        <h3 className="text-lg font-bold text-white mb-2">{title}</h3>
-        <p className="text-sm text-white/60 mb-7">{desc}</p>
-        <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            className="flex-1 py-2.5 text-sm font-semibold text-white/80 bg-white/10 border border-white/20 rounded-xl hover:bg-white/20 transition-colors uppercase"
-          >
-            {t.admin.cancel}
-          </button>
-          <button
-            onClick={onConfirm}
-            className="flex-1 py-2.5 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 transition-colors uppercase"
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -173,9 +145,11 @@ function MerchantContent() {
 
   const displayMerchants = merchants
 
-  const handleEnable = async (merchant: MerchantItem) => {
+  const [statusActionLoading, setStatusActionLoading] = useState(false)
+
+  const handleEnable = async (merchant: MerchantItem, reason?: string) => {
     try {
-      await merchantApi.enableMerchantById(merchant.id)
+      await merchantApi.enableMerchantById(merchant.id, reason)
       toast.success(m.enabledSuccess)
       fetchMerchants(page, statusFilter, appliedSearch)
     } catch (err: unknown) {
@@ -183,14 +157,24 @@ function MerchantContent() {
     }
   }
 
-  const handleDisable = async (merchant: MerchantItem) => {
+  const handleDisable = async (merchant: MerchantItem, reason?: string) => {
     try {
-      await merchantApi.disableMerchantById(merchant.id)
+      await merchantApi.disableMerchantById(merchant.id, reason)
       toast.success(m.disabledSuccess)
       fetchMerchants(page, statusFilter, appliedSearch)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : m.failedToDisable)
     }
+  }
+
+  const handleStatusChange = async (reason: string) => {
+    if (!confirmDialog) return
+    setStatusActionLoading(true)
+    const { type, merchant } = confirmDialog
+    if (type === 'enable') await handleEnable(merchant, reason)
+    else await handleDisable(merchant, reason)
+    setStatusActionLoading(false)
+    setConfirmDialog(null)
   }
 
   const isActive = (merchant: MerchantItem) => merchant.status?.toLowerCase() === 'active'
@@ -211,15 +195,17 @@ function MerchantContent() {
   return (
     <div className="flex flex-col overflow-hidden h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-6.5rem)]">
       {confirmDialog && (
-        <ConfirmDialog
+        <RejectReasonModal
           title={confirmDialog.type === 'enable' ? m.enableConfirmTitle : m.disableConfirmTitle}
           desc={confirmDialog.type === 'enable' ? m.enableConfirmDesc : m.disableConfirmDesc}
+          reasonLabel={m.statusReasonLabel}
+          placeholder={m.statusReasonPlaceholder}
+          reasonRequiredMsg={m.statusReasonRequired}
+          cancelLabel={t.admin.cancel}
           confirmLabel={t.admin.yes}
-          onConfirm={() => {
-            const merch = confirmDialog.merchant
-            confirmDialog.type === 'enable' ? handleEnable(merch) : handleDisable(merch)
-            setConfirmDialog(null)
-          }}
+          required={false}
+          loading={statusActionLoading}
+          onConfirm={handleStatusChange}
           onCancel={() => setConfirmDialog(null)}
         />
       )}
@@ -378,7 +364,7 @@ function MerchantContent() {
                         </div>
                       </td>
                       <td className="px-4 py-3 border-b border-gray-100 whitespace-nowrap">
-                        <StatusBadge status={merchant.status} />
+                        <StatusBadge status={merchant.status} reason={merchant.statusReason} />
                       </td>
                       <td className="px-4 py-3 border-b border-gray-100 text-sm text-gray-700 text-center whitespace-nowrap">
                         {formatPercent(merchant.payinFeePct)}

@@ -397,6 +397,12 @@ export default function BankAccountWalletPage() {
                   Pay-In Daily Amount ({formatAmount(account.currentPayinDailyTxAmount ?? 0)} / {formatAmount(account.dailyQuota)})
                 </dt>
                 <DailyUsageBar current={account.currentPayinDailyTxAmount ?? 0} limit={account.dailyQuota} />
+                <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
+                  <span>Daily count: <span className="font-semibold text-gray-600">{account.currentPayinDailyTxCount ?? 0}</span></span>
+                  <span>Last pay-in: <span className="font-semibold text-gray-600">
+                    {account.currentPayinLastTxEpoch ? formatDateTime(new Date(account.currentPayinLastTxEpoch * 1000).toISOString(), timezone) : '—'}
+                  </span></span>
+                </div>
               </div>
             )}
           </dl>

@@ -1092,7 +1092,6 @@ export default function MerchantKeysUsersPage() {
                               label: m.deleteUser,
                               icon: <Trash2 className="w-4 h-4" />,
                               danger: true,
-                              hidden: user.userStatus?.toLowerCase() !== 'pending',
                               onClick: () => handleDeleteUser(user),
                             },
                           ]} />

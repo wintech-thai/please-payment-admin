@@ -751,6 +751,7 @@ export default function PayOutRequestDetailPage() {
         const res = await paymentRequestApi.getPaymentRequestById(id)
         const data = res.data as any
         const req: PayOutRequestDetail = data?.paymentRequest ?? data?.paymentRequests ?? data
+        req.payoutDestinationNameIocMatches = data?.payoutDestinationNameIocMatches ?? req.payoutDestinationNameIocMatches
         setDetail(req)
 
         const jobId = req?.jobId ?? (req as any)?.JobId
@@ -1208,6 +1209,27 @@ export default function PayOutRequestDetailPage() {
                     <PromptPayBadge accountType={accountType} promptPayId={promptPayId} />
                   </div>
                 )}
+                {(() => {
+                  const iocMatches = (detail?.payoutDestinationNameIocMatches ?? []).filter(
+                    m => m.reputation === 'Suspicious' || m.reputation === 'Malicious'
+                  )
+                  if (iocMatches.length === 0) return null
+                  return (
+                    <div className="w-full bg-red-50 border border-red-300 rounded-xl px-4 py-3 space-y-1">
+                      <p className="text-xs font-bold text-red-700 uppercase tracking-wide flex items-center gap-1.5">
+                        ⚠ ชื่อบัญชีปลายทางถูกพบใน IoC
+                      </p>
+                      {iocMatches.map((ioc, i) => (
+                        <div key={ioc.id ?? i} className="text-xs text-red-700">
+                          <span className="font-bold">{ioc.reputation}</span>
+                          {ioc.iocValue && <span> — {ioc.iocValue}</span>}
+                          {ioc.noted && <p className="text-red-600 mt-0.5">{ioc.noted}</p>}
+                        </div>
+                      ))}
+                      <p className="text-[11px] text-red-500 mt-1">ควรตรวจสอบก่อนอนุมัติ หรือกด Reject หากมั่นใจว่าผิดปกติ</p>
+                    </div>
+                  )
+                })()}
               </div>
             )
           })()}

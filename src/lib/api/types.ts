@@ -219,6 +219,8 @@ export interface MerchantItem {
   currentBalanceDecimal?: number | null
   discardCent?: boolean | null
   includeGlobalBankAccount?: boolean | null
+  bankAccountSelectionPolicy?: string | null
+  statusReason?: string | null
   whitelistBankAccountNamesArr?: string[] | null
   payinDailyTxAmountLimit?: number | null
   payinDailyTxCountLimit?: number | null
@@ -297,6 +299,7 @@ export interface UpdateMerchantPayload {
   PayInFeeWalletSource?: string
   PayOutFeeWalletSource?: string
   PaymentGatewayId?: string | null
+  BankAccountSelectionPolicy?: string
 }
 
 // ─── Merchant Org Users & API Keys ───────────────────────────────────────────
@@ -382,6 +385,8 @@ export interface BankAccountItem {
   payoutMaxAmount?: number | null
   dailyQuota?: number | null
   currentPayinDailyTxAmount?: number | null
+  currentPayinDailyTxCount?: number | null
+  currentPayinLastTxEpoch?: number | null
   currentBalance?: number | null
   status?: string | null
   createdDate?: string | null
@@ -1145,6 +1150,15 @@ export interface PayOutRequestItem {
   payoutPartialCountP2P?: number | null
   payoutPartialCountLimitP2P?: number | null
   payoutIsWithdrawal?: boolean | null
+  // Admin-only: IoC (Type=PayerName) matches for the PayOut destination account name
+  payoutDestinationNameIocMatches?: IocMatchItem[] | null
+}
+
+export interface IocMatchItem {
+  id?: string | null
+  iocValue?: string | null
+  reputation?: string | null
+  noted?: string | null
 }
 
 export interface PartialPayoutItem {

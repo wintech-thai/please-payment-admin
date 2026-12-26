@@ -84,6 +84,7 @@ export default function UpdateMerchantPage() {
   const [payinDailyCountLimit, setPayinDailyCountLimit] = useState<string>('0')
   const [discardCent, setDiscardCent] = useState(false)
   const [includeGlobalBankAccount, setIncludeGlobalBankAccount] = useState(true)
+  const [bankAccountSelectionPolicy, setBankAccountSelectionPolicy] = useState<string>('')
   const [payInFeeWalletSource, setPayInFeeWalletSource] = useState<string>('MerchantWallet')
   const [payOutFeeWalletSource, setPayOutFeeWalletSource] = useState<string>('MerchantWallet')
   const [payinExpireMinute, setPayinExpireMinute] = useState<string>('15')
@@ -161,6 +162,7 @@ export default function UpdateMerchantPage() {
         setPayinDailyCountLimit(merch.payinDailyTxCountLimit != null ? String(merch.payinDailyTxCountLimit) : '0')
         setDiscardCent(merch.discardCent ?? false)
         setIncludeGlobalBankAccount(merch.includeGlobalBankAccount ?? true)
+        setBankAccountSelectionPolicy(merch.bankAccountSelectionPolicy ?? '')
         setPayInFeeWalletSource(merch.payInFeeWalletSource ?? 'MerchantWallet')
         setPayOutFeeWalletSource(merch.payOutFeeWalletSource ?? 'MerchantWallet')
         setPayinExpireMinute(merch.payinExpireMinute != null ? String(merch.payinExpireMinute) : '15')
@@ -244,6 +246,7 @@ export default function UpdateMerchantPage() {
         PayinDailyTxCountLimit: payinDailyCountLimit,
         DiscardCent: discardCent,
         IncludeGlobalBankAccount: includeGlobalBankAccount,
+        BankAccountSelectionPolicy: bankAccountSelectionPolicy || undefined,
         PayInFeeWalletSource: isMerchantOwn ? 'PointWallet' : payInFeeWalletSource,
         PayOutFeeWalletSource: isMerchantOwn ? 'PointWallet' : payOutFeeWalletSource,
         PayinExpireMinute: parseInt(payinExpireMinute),
@@ -539,6 +542,19 @@ export default function UpdateMerchantPage() {
                   <p className="text-xs text-gray-400 mt-0.5">{m.fieldIncludeGlobalBankAccountHint}</p>
                 </div>
               </label>
+
+              <FormField label={m.fieldBankAccountSelectionPolicy} hint={m.fieldBankAccountSelectionPolicyHint}>
+                <select
+                  value={bankAccountSelectionPolicy}
+                  onChange={e => { setBankAccountSelectionPolicy(e.target.value); markDirty() }}
+                  className={inputCls(false)}
+                >
+                  <option value="">{m.bankAccountSelectionPolicyNotSet}</option>
+                  <option value="DailyBalance">{m.bankAccountSelectionPolicyDailyBalance}</option>
+                  <option value="DailyCount">{m.bankAccountSelectionPolicyDailyCount}</option>
+                  <option value="LastTimePayIn">{m.bankAccountSelectionPolicyLastTimePayIn}</option>
+                </select>
+              </FormField>
 
               <FormField label={m.fieldPayInBankCustodyType} hint={m.fieldPayInBankCustodyTypeLockedHint}>
                 <input

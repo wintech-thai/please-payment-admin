@@ -29,11 +29,11 @@ export const merchantApi = {
   updateMerchantById: (id: string, payload: UpdateMerchantPayload) =>
     client.post(`${BASE}/UpdateMerchantById/${id}`, payload),
 
-  enableMerchantById: (id: string) =>
-    client.post(`${BASE}/EnableMerchantById/${id}`, {}),
+  enableMerchantById: (id: string, reason?: string) =>
+    client.post(`${BASE}/EnableMerchantById/${id}`, { StatusReason: reason }),
 
-  disableMerchantById: (id: string) =>
-    client.post(`${BASE}/DisableMerchantById/${id}`, {}),
+  disableMerchantById: (id: string, reason?: string) =>
+    client.post(`${BASE}/DisableMerchantById/${id}`, { StatusReason: reason }),
 
   getPaymentEndpoint: (id: string) =>
     client.get(`${BASE}/GetMerchantPaymentRequestEndPoint/${id}`),
@@ -67,7 +67,7 @@ export const merchantApi = {
     client.post(`${ORG_BASE}/InviteOrganizationUser/${orgCustomId}`, payload),
 
   deleteOrgUser: (orgCustomId: string, orgUserId: string) =>
-    client.delete(`${ORG_BASE}/DeleteOrgUserById/${orgCustomId}/${orgUserId}`),
+    client.delete(`${ORG_BASE}/ForceDeleteOrgUserById/${orgCustomId}/${orgUserId}`),
 
   getOrgUserForgotPasswordLink: (orgCustomId: string, orgUserId: string) =>
     client.get<{ forgotPasswordUrl?: string }>(`${ORG_BASE}/GetOrgUserForgotPasswordLink/${orgCustomId}/${orgUserId}`),

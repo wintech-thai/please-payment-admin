@@ -320,6 +320,28 @@ export interface OrgUserItem {
   invitedBy?: string | null
 }
 
+// ─── Admin: all org users across every organization ─────────────────────────
+
+export interface AdminOrgUserItem {
+  userId?: string | null
+  userName?: string | null
+  userEmail?: string | null
+  name?: string | null
+  lastName?: string | null
+  orgCount?: number
+}
+
+export interface UserOrganizationItem {
+  orgUserId: string
+  orgCustomId?: string | null
+  userName?: string | null
+  userStatus?: string | null
+  orgName?: string | null
+  orgType?: string | null
+  orgStatus?: string | null
+  custodyType?: string | null
+}
+
 export interface OrganizationPolicyData {
   id?: string | null
   orgId?: string | null
@@ -1026,6 +1048,7 @@ export interface PayInSlipItem {
   fromBankCode?: string | null
   fromBankAccountNo?: string | null
   fromBankAccountName?: string | null
+  payerName?: string | null
   rejectReason?: string | null
   paymentTransactionId?: string | null
   processingMessages?: string | null

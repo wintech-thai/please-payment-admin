@@ -40,6 +40,15 @@ export default function AdminSidebar() {
       ),
     },
     {
+      href: '/administrator/merchant-users',
+      label: t.nav.merchantUsers,
+      icon: (
+        <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 2c1.657 0 3-1.343 3-3a3 3 0 00-2-2.83M7 10a4 4 0 100-8 4 4 0 000 8z" />
+        </svg>
+      ),
+    },
+    {
       href: '/administrator/audit-log',
       label: t.nav.auditLog,
       icon: (

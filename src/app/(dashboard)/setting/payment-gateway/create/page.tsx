@@ -17,6 +17,15 @@ function CreatePaymentGatewayContent() {
   const searchParams = useSearchParams()
   const scheme = searchParams.get('scheme') ?? ''
 
+  // placeholder ตาม domain ของหน้า Admin ที่กำลังรันอยู่
+  const endpointBaseUrlPlaceholder = (() => {
+    const prefix = m.fieldEndpointBaseUrlPlaceholder.split('https://')[0]
+    const host = typeof window !== 'undefined' ? window.location.hostname : ''
+    const isLocalhost = /localhost|127\.0\.0\.1/.test(host)
+    const domain = !isLocalhost && host ? host.replace(/^admin/, 'api') : 'api-dev.please-payment.com'
+    return `${prefix}https://${domain}`
+  })()
+
   const [code, setCode] = useState('')
   const [description, setDescription] = useState('')
   const [endpointBaseUrl, setEndpointBaseUrl] = useState('')
@@ -159,7 +168,7 @@ function CreatePaymentGatewayContent() {
                 <input
                   value={endpointBaseUrl}
                   onChange={e => { setEndpointBaseUrl(e.target.value); markDirty() }}
-                  placeholder={m.fieldEndpointBaseUrlPlaceholder}
+                  placeholder={endpointBaseUrlPlaceholder}
                   className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
                 />
               </div>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams, usePathname } from 'next/navigation'
 import { adminOrgUserApi } from '@/lib/api/adminOrgUser.api'
 import { merchantApi } from '@/lib/api/merchant.api'
 import type { AdminOrgUserItem, UserOrganizationItem } from '@/lib/api/types'
@@ -10,9 +11,14 @@ import clsx from 'clsx'
 import { useLang } from '@/context/LanguageContext'
 import RowActionsMenu from '@/components/RowActionsMenu'
 
-export default function MerchantUsersPage() {
+const HIGHLIGHT_KEY = 'merchant_users_highlight'
+
+function MerchantUsersContent() {
   const { t } = useLang()
   const m = t.merchantUsers
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const highlightIdParam = searchParams.get('highlight')
 
   const [users, setUsers] = useState<AdminOrgUserItem[]>([])
   const [total, setTotal] = useState(0)
@@ -20,20 +26,42 @@ export default function MerchantUsersPage() {
   const [itemsPerPage, setItemsPerPage] = useState(25)
   const [searchTerm, setSearchTerm] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
+  const [orgFilter, setOrgFilter] = useState<'all' | 'has' | 'none'>('all')
   const [loading, setLoading] = useState(true)
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(() => {
+    if (highlightIdParam) return highlightIdParam
+    if (typeof window !== 'undefined') return sessionStorage.getItem(HIGHLIGHT_KEY) ?? null
+    return null
+  })
+
+  useEffect(() => {
+    if (highlightIdParam) {
+      setSelectedRowId(highlightIdParam)
+      sessionStorage.setItem(HIGHLIGHT_KEY, highlightIdParam)
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete('highlight')
+      window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
+    }
+  }, [highlightIdParam, pathname, searchParams])
+
+  const selectRow = (userName: string) => {
+    setSelectedRowId(userName)
+    sessionStorage.setItem(HIGHLIGHT_KEY, userName)
+  }
 
   const [orgsModal, setOrgsModal] = useState<{ open: boolean; userName?: string; orgs?: UserOrganizationItem[]; loading?: boolean }>({ open: false })
   const [resetLinkModal, setResetLinkModal] = useState<{ open: boolean; link?: string; loading?: boolean }>({ open: false })
   const [deleteModal, setDeleteModal] = useState<{ open: boolean; userName?: string; confirmText?: string }>({ open: false })
   const [deleting, setDeleting] = useState(false)
 
-  const fetchUsers = async (currentPage: number, search: string) => {
+  const fetchUsers = async (currentPage: number, search: string, filter: 'all' | 'has' | 'none') => {
     setLoading(true)
     try {
-      const payload = { FullTextSearch: search.trim() || undefined, Offset: currentPage, Limit: itemsPerPage }
+      const hasOrganizations = filter === 'all' ? undefined : filter === 'has'
+      const payload = { FullTextSearch: search.trim() || undefined, HasOrganizations: hasOrganizations, Offset: currentPage, Limit: itemsPerPage }
       const [listRes, countRes] = await Promise.all([
         adminOrgUserApi.getUsers(payload),
-        adminOrgUserApi.getUserCount({ FullTextSearch: payload.FullTextSearch }),
+        adminOrgUserApi.getUserCount({ FullTextSearch: payload.FullTextSearch, HasOrganizations: payload.HasOrganizations }),
       ])
       const raw = listRes.data as unknown
       setUsers(Array.isArray(raw) ? raw : [])
@@ -47,13 +75,18 @@ export default function MerchantUsersPage() {
   }
 
   useEffect(() => {
-    fetchUsers(page, appliedSearch)
-  }, [page, itemsPerPage])
+    fetchUsers(page, appliedSearch, orgFilter)
+  }, [page, itemsPerPage, orgFilter])
 
   const handleSearchTrigger = () => {
     setAppliedSearch(searchTerm)
     setPage(1)
-    fetchUsers(1, searchTerm)
+    fetchUsers(1, searchTerm, orgFilter)
+  }
+
+  const handleOrgFilterChange = (value: 'all' | 'has' | 'none') => {
+    setOrgFilter(value)
+    setPage(1)
   }
 
   const openOrgsModal = async (userName: string) => {
@@ -134,7 +167,7 @@ export default function MerchantUsersPage() {
       await adminOrgUserApi.deleteUserEverywhere(deleteModal.userName)
       toast.success(m.deletedSuccess)
       setDeleteModal({ open: false })
-      fetchUsers(page, appliedSearch)
+      fetchUsers(page, appliedSearch, orgFilter)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : m.failedToDelete)
     } finally {
@@ -148,8 +181,8 @@ export default function MerchantUsersPage() {
   const deleteConfirmMatches = deleteModal.confirmText === deleteModal.userName
 
   return (
-    <div className="flex flex-col min-h-full">
-      <div className="flex items-start justify-between mb-6">
+    <div className="flex flex-col overflow-hidden h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-6.5rem)]">
+      <div className="flex items-start justify-between mb-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{m.title}</h1>
           <p className="text-base text-gray-500 mt-1">{m.subtitle}</p>
@@ -175,10 +208,19 @@ export default function MerchantUsersPage() {
               <Search className="w-4 h-4" />
             </button>
           </div>
+          <select
+            value={orgFilter}
+            onChange={e => handleOrgFilterChange(e.target.value as 'all' | 'has' | 'none')}
+            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          >
+            <option value="all">{m.filterOrgAll}</option>
+            <option value="has">{m.filterOrgHas}</option>
+            <option value="none">{m.filterOrgNone}</option>
+          </select>
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto flex-1 min-h-0">
+        <div className="overflow-auto flex-1 min-h-0">
           <table className="min-w-full">
             <thead>
               <tr className="bg-gray-50/70 border-b border-gray-100">
@@ -199,37 +241,49 @@ export default function MerchantUsersPage() {
                   </td>
                 </tr>
               ) : (
-                users.map(user => (
-                  <tr key={user.userId} className="border-l-[3px] border-l-transparent hover:bg-gray-50/50 transition-all">
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{user.userName}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{user.userEmail || '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{[user.name, user.lastName].filter(Boolean).join(' ') || '—'}</td>
-                    <td className="px-6 py-4 text-center">
-                      <button
-                        onClick={() => openOrgsModal(user.userName!)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-primary-50 text-primary-700 rounded-full hover:bg-primary-100 transition-colors"
-                      >
-                        <Building2 className="w-3.5 h-3.5" />
-                        {user.orgCount ?? 0}
-                      </button>
-                    </td>
-                    <td className="px-4 py-4 text-center">
-                      <RowActionsMenu items={[
-                        {
-                          label: m.resetPasswordLink,
-                          icon: <Key className="w-4 h-4" />,
-                          onClick: () => handleGetResetLink(user.userName!),
-                        },
-                        {
-                          label: m.deleteUser,
-                          icon: <Trash2 className="w-4 h-4" />,
-                          danger: true,
-                          onClick: () => setDeleteModal({ open: true, userName: user.userName!, confirmText: '' }),
-                        },
-                      ]} />
-                    </td>
-                  </tr>
-                ))
+                users.map(user => {
+                  const isSelected = selectedRowId === user.userName
+                  return (
+                    <tr
+                      key={user.userId}
+                      onClick={() => selectRow(user.userName!)}
+                      className={clsx(
+                        'border-l-[3px] transition-all cursor-pointer',
+                        isSelected
+                          ? '!bg-primary-100 border-l-primary-500'
+                          : 'border-l-transparent hover:bg-gray-50/50'
+                      )}
+                    >
+                      <td className={clsx('px-6 py-4 text-sm font-semibold', isSelected ? 'text-primary-700' : 'text-gray-900')}>{user.userName}</td>
+                      <td className="px-6 py-4 text-sm text-gray-500">{user.userEmail || '—'}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{[user.name, user.lastName].filter(Boolean).join(' ') || '—'}</td>
+                      <td className="px-6 py-4 text-center" onClick={e => e.stopPropagation()}>
+                        <button
+                          onClick={() => openOrgsModal(user.userName!)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-primary-50 text-primary-700 rounded-full hover:bg-primary-100 transition-colors"
+                        >
+                          <Building2 className="w-3.5 h-3.5" />
+                          {user.orgCount ?? 0}
+                        </button>
+                      </td>
+                      <td className="px-4 py-4 text-center" onClick={e => e.stopPropagation()}>
+                        <RowActionsMenu items={[
+                          {
+                            label: m.resetPasswordLink,
+                            icon: <Key className="w-4 h-4" />,
+                            onClick: () => handleGetResetLink(user.userName!),
+                          },
+                          {
+                            label: m.deleteUser,
+                            icon: <Trash2 className="w-4 h-4" />,
+                            danger: true,
+                            onClick: () => setDeleteModal({ open: true, userName: user.userName!, confirmText: '' }),
+                          },
+                        ]} />
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -396,6 +450,14 @@ export default function MerchantUsersPage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function MerchantUsersPage() {
+  return (
+    <Suspense>
+      <MerchantUsersContent />
+    </Suspense>
   )
 }
 

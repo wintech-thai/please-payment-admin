@@ -5,6 +5,7 @@ const BASE = '/admin-api/AdminOrgUsers/org/global/action'
 
 export interface GetAdminOrgUsersPayload {
   FullTextSearch?: string
+  HasOrganizations?: boolean
   Offset?: number
   Limit?: number
 }

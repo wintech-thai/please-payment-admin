@@ -540,6 +540,11 @@ export default function PayInSlipDetailPage() {
                         {detail.fromBankAccountName && <p className="text-xs text-gray-400 mt-0.5">{detail.fromBankAccountName}</p>}
                       </InfoRow>
                     )}
+                    {detail?.payerName && (
+                      <InfoRow label={m.colPayerName ?? 'Payer Name'}>
+                        <span className="font-medium">{detail.payerName}</span>
+                      </InfoRow>
+                    )}
                     {detail?.paymentTransactionId && (
                       <InfoRow label="Tx ID">
                         <span className="text-xs font-mono text-gray-700">{detail.paymentTransactionId}</span>

@@ -890,6 +890,13 @@ function SlipQuickViewModal({
               </div>
             )}
 
+            {item.payerName && (
+              <div className="mt-3 bg-white/10 rounded-xl px-3 py-3">
+                <p className="text-[9px] text-white/50 uppercase tracking-widest mb-1">{m.slipPayerName ?? 'Payer'}</p>
+                <p className="text-sm text-white font-medium leading-snug">{item.payerName}</p>
+              </div>
+            )}
+
             {/* ── Slip Upload Section — pinned to bottom ────── */}
             <div className="mt-auto pt-3 flex flex-col gap-2">
               {/* REFERENCE section */}

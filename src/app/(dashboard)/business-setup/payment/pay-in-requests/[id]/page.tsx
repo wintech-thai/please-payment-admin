@@ -206,6 +206,7 @@ function SlipViewerModal({
   destPromptPayId,
   isPeerToPeer,
   generatedAmount,
+  payerName,
   confirmData,
   onClose,
   onApproved,
@@ -221,6 +222,7 @@ function SlipViewerModal({
   destPromptPayId?: string | null
   isPeerToPeer?: boolean | null
   generatedAmount?: number | null
+  payerName?: string | null
   confirmData?: ConfirmData
   onClose: () => void
   onApproved: () => void
@@ -424,6 +426,13 @@ function SlipViewerModal({
               <div className="mt-3 bg-amber-500/20 border border-amber-400/30 rounded-xl px-3 py-3">
                 <p className="text-[9px] text-amber-300/80 uppercase tracking-widest mb-1">{m.slipAmount}</p>
                 <p className="text-base font-bold text-amber-300 tabular-nums">{Number(generatedAmount).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              </div>
+            )}
+
+            {payerName && (
+              <div className="mt-3 bg-white/10 rounded-xl px-3 py-3">
+                <p className="text-[9px] text-white/50 uppercase tracking-widest mb-1">{m.slipPayerName ?? 'Payer'}</p>
+                <p className="text-sm text-white font-medium leading-snug">{payerName}</p>
               </div>
             )}
             <div className="mt-auto flex flex-col gap-3 pt-3">
@@ -990,6 +999,7 @@ export default function PayInRequestDetailPage() {
           destPromptPayId={detail?.payinPromptPayId}
           isPeerToPeer={detail?.payinIsPeerToPeer}
           generatedAmount={detail?.generatedAmount}
+          payerName={detail?.payerName}
           confirmData={detail ? {
             merchantCode: detail.merchantCode,
             merchantName: detail.merchantName,
